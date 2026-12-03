@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#17365d"><meta name="description" content="Ứng dụng quản lý điểm thi đua 6 tổ, ghi nhận vi phạm và tổng kết tuần."><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icons/icon-192.png">
+<title>Quản lý điểm thi đua 6 tổ</title>
+<style>
+:root{--navy:#17365d;--blue:#245b9e;--gold:#f4c542;--bg:#f3f6fb;--line:#dbe2ec;--red:#b42318;--green:#16794b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial;color:#182230}
+header{background:linear-gradient(120deg,#17365d,#2866a7);color:white;padding:24px 18px}
+.wrap{max-width:1150px;margin:auto;padding:0 14px}h1{font-size:clamp(22px,4vw,32px);margin:0 0 5px}header p{margin:0;color:#e4eefb}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:16px auto}
+nav button,.btn{border:0;border-radius:9px;padding:10px 14px;background:#e5edf7;color:#17365d;font-weight:700;cursor:pointer}
+nav button.active,.btn.primary{background:var(--blue);color:white}.btn.danger{background:#fee4e2;color:#912018}.btn.green{background:#d9f5e5;color:#12633e}
+.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:17px;margin:12px 0;box-shadow:0 2px 8px #1b35520a}
+h2{font-size:20px;margin:0 0 12px;color:#17365d}h3{font-size:16px;margin:0 0 9px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+label{display:block;font-weight:650;margin-bottom:5px;color:#344054}input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:white;font:inherit;color:#182230}
+input[type=checkbox]{width:auto;transform:scale(1.15);margin-right:7px}
+.small{font-size:13px;color:#667085}.muted{color:#667085}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}
+.stat{padding:13px;border-radius:11px;background:#f1f6fc;border:1px solid #e0eaf6}.stat strong{font-size:24px;display:block;color:#17365d}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{background:#fff8d9;color:#423400;position:sticky;top:0}
+.tablewrap{overflow:auto;max-height:520px;border:1px solid var(--line);border-radius:9px}
+.teamcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px}.team{border:1px solid var(--line);border-radius:11px;padding:12px}.team .score{font-size:27px;font-weight:800;color:#17365d}
+.studentlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:7px;margin-top:8px}
+.student{background:#f7f9fc;border:1px solid #e5eaf1;border-radius:8px;padding:7px}
+.hidden{display:none!important}.warning{background:#fff5e5;border:1px solid #f5d08a;padding:10px;border-radius:9px;color:#704b00}
+.pill{display:inline-block;border-radius:99px;padding:3px 8px;background:#eaf1fb;color:#204d82;font-size:12px;font-weight:700}
+footer{padding:20px 0 35px;color:#667085;text-align:center}
+@media print{header{background:#17365d!important;print-color-adjust:exact}nav,.no-print,button{display:none!important}.panel{box-shadow:none;break-inside:avoid}.tablewrap{max-height:none;overflow:visible}body{background:white}.hidden{display:block!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>QUẢN LÝ ĐIỂM THI ĐUA 6 TỔ</h1><p>Ghi nhận vi phạm hằng ngày · Tổng kết và xếp hạng tuần · Phân công trực nhật</p></div></header>
+<div class="wrap">
+<nav class="no-print">
+<button class="active" data-tab="overview">Tổng quan</button><button data-tab="entry">Nhập vi phạm</button><button data-tab="records">Sổ vi phạm</button><button data-tab="roster">Danh sách học sinh</button><button data-tab="report">Báo cáo tuần</button>
+</nav>
+
+<section id="overview" class="tab">
+<div class="panel"><div class="grid">
+<div><label for="week">Tuần / thời gian</label><input id="week" placeholder="Ví dụ: Tuần 14 (08–13/12/2026)"></div>
+<div><label for="start">Điểm khởi đầu mỗi tổ</label><input id="start" type="number" min="0" value="20"></div>
+<div><label for="mode">Cách tính điểm trừ</label><select id="mode"><option value="student">Trừ theo từng học sinh vi phạm</option><option value="once">Mỗi lần ghi nhận chỉ trừ một lần cho tổ</option></select></div>
+</div><p class="small">Chế độ mặc định: nếu 3 học sinh cùng mắc một lỗi, tổ bị trừ 3 lần mức điểm của lỗi đó. Có thể đổi sang trừ một lần cho tổ tại đây.</p></div>
+<div class="panel"><h2>Bảng điểm hiện tại</h2><div class="stats" id="quickStats"></div><div style="height:14px"></div><div class="teamcards" id="teamCards"></div></div>
+<div class="panel"><h2>Quy mô các tổ</h2><div class="tablewrap"><table><thead><tr><th>Tổ</th><th>Số thành viên</th><th>Điểm đầu tuần</th><th>Điểm hiện tại</th></tr></thead><tbody id="teamSummary"></tbody></table></div></div>
+</section>
+
+<section id="entry" class="tab hidden">
+<div class="panel"><h2>Ghi nhận vi phạm</h2>
+<div class="grid">
+<div><label for="day">Ngày vi phạm</label><select id="day"><option>Thứ Hai</option><option>Thứ Ba</option><option>Thứ Tư</option><option>Thứ Năm</option><option>Thứ Sáu</option><option>Thứ Bảy</option></select></div>
+<div><label for="teamSelect">Tổ</label><select id="teamSelect"></select></div>
+<div><label for="scope">Phạm vi áp dụng</label><select id="scope"><option value="individual">Chọn học sinh vi phạm</option><option value="all">Toàn bộ thành viên trong tổ</option></select></div>
+</div>
+<div id="studentPicker"><label style="margin-top:12px">Chọn một hoặc nhiều học sinh</label><div class="no-print" style="margin:6px 0"><button class="btn" type="button" id="selectAll">Chọn tất cả</button> <button class="btn" type="button" id="clearAll">Bỏ chọn</button></div><div class="studentlist" id="students"></div></div>
+<div class="grid" style="margin-top:14px">
+<div><label for="violation">Nội dung vi phạm</label><select id="violation"></select></div>
+<div><label for="note">Ghi chú (không bắt buộc)</label><input id="note" placeholder="Ví dụ: tiết 2, môn Toán..."></div>
+</div>
+<div class="warning" id="entryHint" style="margin-top:12px">Chọn học sinh, hoặc chọn áp dụng cho toàn bộ tổ. Mỗi lần bấm lưu là một lần ghi nhận lỗi.</div>
+<div style="margin-top:14px"><button class="btn primary" id="addRecord">+ Lưu vi phạm</button></div>
+</div>
+</section>
+
+<section id="records" class="tab hidden">
+<div class="panel"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><h2>Sổ vi phạm trong tuần</h2><button class="btn danger no-print" id="clearRecords">Xóa toàn bộ ghi nhận tuần này</button></div>
+<div class="grid no-print"><div><label for="filterDay">Lọc theo ngày</label><select id="filterDay"><option value="">Tất cả các ngày</option><option>Thứ Hai</option><option>Thứ Ba</option><option>Thứ Tư</option><option>Thứ Năm</option><option>Thứ Sáu</option><option>Thứ Bảy</option></select></div><div><label for="filterTeam">Lọc theo tổ</label><select id="filterTeam"><option value="">Tất cả các tổ</option></select></div></div>
+<div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Ngày</th><th>Tổ</th><th>Học sinh</th><th>Lỗi vi phạm</th><th>Điểm trừ</th><th>Ghi chú</th><th class="no-print">Xóa</th></tr></thead><tbody id="recordRows"></tbody></table></div><p id="noRecords" class="muted">Chưa có ghi nhận nào.</p></div>
+</section>
+
+<section id="roster" class="tab hidden">
+<div class="panel"><h2>Danh sách 44 học sinh</h2><p class="small">Tên mặc định là tên tạm. Bạn có thể sửa trực tiếp từng ô và nhấn Lưu danh sách. Số lượng học sinh mỗi tổ được cố định theo yêu cầu.</p><div id="rosterEditor"></div><button class="btn primary no-print" id="saveRoster" style="margin-top:14px">Lưu danh sách</button></div>
+</section>
+
+<section id="report" class="tab hidden">
+<div class="panel"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><h2>BÁO CÁO TỔNG KẾT THI ĐUA TUẦN</h2><div id="reportWeek" class="muted"></div></div><span class="pill">20 điểm / tổ / tuần</span></div>
+<div class="tablewrap"><table><thead><tr><th>Hạng</th><th>Tổ</th><th>Sĩ số</th><th>Điểm đầu tuần</th><th>Tổng điểm trừ</th><th>Điểm cuối tuần</th><th>Kết quả</th></tr></thead><tbody id="rankRows"></tbody></table></div>
+<div id="dutyNotice" class="warning" style="margin-top:14px"></div>
+<h3 style="margin-top:18px">Thống kê vi phạm theo tổ</h3><div class="tablewrap"><table><thead><tr><th>Tổ</th><th>Số lượt ghi nhận</th><th>Tổng điểm trừ</th><th>Lỗi thường gặp</th></tr></thead><tbody id="violationStats"></tbody></table></div>
+<h3 style="margin-top:18px">Thống kê theo ngày</h3><div class="tablewrap"><table><thead><tr><th>Ngày</th><th>Số lượt ghi nhận</th><th>Tổng điểm trừ</th></tr></thead><tbody id="dayStats"></tbody></table></div>
+<p class="small">Tổ có điểm thấp nhất được phân công trực nhật tuần. Nếu bằng điểm ở vị trí cuối, các tổ đồng hạng cuối đều được hiển thị.</p>
+<div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button class="btn primary" onclick="window.print()">In / Lưu PDF báo cáo</button><button class="btn green" id="exportCsv">Xuất Excel (CSV)</button></div>
+</div>
+</section>
+<footer>Dữ liệu được lưu trên trình duyệt của thiết bị này. Hãy xuất báo cáo hoặc sao lưu trước khi đổi thiết bị/xóa dữ liệu trình duyệt.</footer>
+</div>
+<script>
+const sizes=[8,6,8,8,8,6], days=['Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
+const violations=[
+['Không mặc đúng đồng phục theo quy định',2],['Không đeo bảng tên hoặc bảng tên không đúng quy định',2],['Mang giày dép không đúng quy định',2],['Đầu tóc không đúng quy định của nhà trường',2],['Vắng không phép',2],['Vắng có phép',1],['Không đeo huy hiệu đoàn',2],['Không chuẩn bị sách vở, dụng cụ học tập',2],['Không giữ gìn vệ sinh khu vực tổ',2],['Xả rác, vứt rác không đúng nơi quy định',2],['Nói chuyện, gây mất trật tự trong giờ học',2],['Đi học trễ',2],['Không thực hiện nhiệm vụ trực nhật được phân công',2],['Có thái độ thiếu nghiêm túc, không hợp tác khi kiểm tra',2],['Sử dụng điện thoại trong giờ học',2],['Vô lễ giáo viên',5],['Tổ trực nhật quét lớp còn dơ, không đổ rác',2],['Đem ly nước vào lớp',2],['Ngủ trong giờ học',2],['Phát biểu linh tinh',2],['Không thuộc bài',2],['Các vi phạm khác',2]
+];
+const key='thiDua6To_v1';
+let state=JSON.parse(localStorage.getItem(key)||'null');
+if(!state){state={week:'',start:20,mode:'student',roster:sizes.map((n,t)=>Array.from({length:n},(_,i)=>`Học sinh ${i+1} (Tổ ${t+1})`)),records:[]};}
+const $=id=>document.getElementById(id);
+const save=()=>localStorage.setItem(key,JSON.stringify(state));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function teamName(t){return 'Tổ '+(t+1)}
+function score(t){return Number(state.start)-state.records.filter(r=>r.team===t).reduce((sum,r)=>sum+r.deduction,0)}
+function sorted(){return sizes.map((n,t)=>({t,score:score(t),ded:state.records.filter(r=>r.team===t).reduce((s,r)=>s+r.deduction,0)})).sort((a,b)=>b.score-a.score||a.t-b.t)}
+function refreshSettings(){ $('week').value=state.week;$('start').value=state.start;$('mode').value=state.mode; }
+function fillTeams(){['teamSelect','filterTeam'].forEach(id=>{let el=$(id);el.innerHTML=id==='filterTeam'?'<option value="">Tất cả các tổ</option>':'';sizes.forEach((_,t)=>el.insertAdjacentHTML('beforeend',`<option value="${t}">${teamName(t)}</option>`));});}
+function fillViolations(){ $('violation').innerHTML=violations.map((v,i)=>`<option value="${i}">${i+1}. ${esc(v[0])} (−${v[1]} điểm)</option>`).join('');}
+function renderStudents(){let t=+$('teamSelect').value;$('students').innerHTML=state.roster[t].map((name,i)=>`<label class="student"><input type="checkbox" value="${i}"> ${esc(name)}</label>`).join('');}
+function renderRoster(){ $('rosterEditor').innerHTML=state.roster.map((arr,t)=>`<div class="panel"><h3>${teamName(t)} <span class="pill">${arr.length} học sinh</span></h3><div class="grid">${arr.map((name,i)=>`<div><label>${teamName(t)} – ${i+1}</label><input data-roster="${t}" data-index="${i}" value="${esc(name)}"></div>`).join('')}</div></div>`).join('');}
+function renderRecords(){let list=state.records.filter(r=>(!$('filterDay').value||r.day===$('filterDay').value)&&($('filterTeam').value===''||r.team===+$('filterTeam').value));$('recordRows').innerHTML=list.map(r=>`<tr><td>${esc(r.day)}</td><td>${teamName(r.team)}</td><td>${esc(r.students.join(', '))}</td><td>${esc(violations[r.violation][0])}</td><td>−${r.deduction}</td><td>${esc(r.note||'')}</td><td class="no-print"><button class="btn danger" onclick="deleteRecord('${r.id}')">Xóa</button></td></tr>`).join('');$('noRecords').classList.toggle('hidden',list.length>0);}
+function renderOverview(){let ranking=sorted();$('quickStats').innerHTML=`<div class="stat"><span class="small">Tổng số học sinh</span><strong>44</strong></div><div class="stat"><span class="small">Lượt ghi nhận</span><strong>${state.records.length}</strong></div><div class="stat"><span class="small">Tổng điểm đã trừ</span><strong>${state.records.reduce((s,r)=>s+r.deduction,0)}</strong></div><div class="stat"><span class="small">Ngày đã ghi nhận</span><strong>${new Set(state.records.map(r=>r.day)).size}/6</strong></div>`;
+$('teamCards').innerHTML=ranking.map((x,i)=>`<div class="team"><div class="small">${i+1===1?'Hạng nhất':`Hạng ${i+1}`} · ${teamName(x.t)}</div><div class="score">${x.score} điểm</div><div class="small">Đã trừ ${x.ded} điểm</div></div>`).join('');
+$('teamSummary').innerHTML=sizes.map((n,t)=>`<tr><td>${teamName(t)}</td><td>${n}</td><td>${state.start}</td><td><b>${score(t)}</b></td></tr>`).join('');}
+function renderReport(){let rank=sorted(),last=rank[rank.length-1].score,losers=rank.filter(x=>x.score===last);$('reportWeek').textContent=state.week||'Chưa đặt tên tuần';$('rankRows').innerHTML=rank.map((x,i)=>`<tr><td>${i+1}</td><td>${teamName(x.t)}</td><td>${sizes[x.t]}</td><td>${state.start}</td><td>−${x.ded}</td><td><b>${x.score}</b></td><td>${x.score===last?'PHẢI TRỰC NHẬT':'—'}</td></tr>`).join('');
+$('dutyNotice').innerHTML=`<b>Phân công trực nhật tuần:</b> ${losers.map(x=>teamName(x.t)).join(', ')}. ${losers.length>1?'Các tổ đồng hạng cuối cùng cùng được ghi nhận trực nhật.':'Đây là tổ có điểm thi đua thấp nhất tuần.'}`;
+$('violationStats').innerHTML=sizes.map((_,t)=>{let rs=state.records.filter(r=>r.team===t),counts={};rs.forEach(r=>counts[r.violation]=(counts[r.violation]||0)+1);let top=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0];return `<tr><td>${teamName(t)}</td><td>${rs.length}</td><td>−${rs.reduce((s,r)=>s+r.deduction,0)}</td><td>${top?esc(violations[+top[0]][0])+` (${top[1]} lượt)`:'Chưa có'}</td></tr>`}).join('');
+$('dayStats').innerHTML=days.map(d=>{let rs=state.records.filter(r=>r.day===d);return `<tr><td>${d}</td><td>${rs.length}</td><td>−${rs.reduce((s,r)=>s+r.deduction,0)}</td></tr>`}).join('');}
+function renderAll(){renderOverview();renderRecords();renderReport();renderRoster();}
+function deleteRecord(id){if(confirm('Xóa ghi nhận vi phạm này?')){state.records=state.records.filter(r=>r.id!==id);save();renderAll();}}
+window.deleteRecord=deleteRecord;
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('hidden',x.id!==b.dataset.tab));renderAll();});
+$('week').oninput=e=>{state.week=e.target.value;save();renderReport()};
+$('start').onchange=e=>{state.start=Math.max(0,+e.target.value||0);save();renderAll()};
+$('mode').onchange=e=>{state.mode=e.target.value;save();};
+$('teamSelect').onchange=renderStudents;
+$('scope').onchange=()=>{$('studentPicker').classList.toggle('hidden',$('scope').value==='all');$('entryHint').textContent=$('scope').value==='all'?'Lỗi sẽ được ghi nhận cho toàn bộ thành viên của tổ đã chọn.':'Chọn một hoặc nhiều học sinh vi phạm.'};
+$('selectAll').onclick=()=>document.querySelectorAll('#students input').forEach(x=>x.checked=true);
+$('clearAll').onclick=()=>document.querySelectorAll('#students input').forEach(x=>x.checked=false);
+$('addRecord').onclick=()=>{let t=+$('teamSelect').value,scope=$('scope').value,selected=scope==='all'?state.roster[t].slice():[...document.querySelectorAll('#students input:checked')].map(x=>state.roster[t][+x.value]);if(!selected.length){alert('Bạn chưa chọn học sinh vi phạm.');return;}let vi=+$('violation').value,base=violations[vi][1],ded=state.mode==='once'?base:base*selected.length;state.records.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),day:$('day').value,team:t,students:selected,violation:vi,deduction:ded,note:$('note').value.trim()});save();$('note').value='';document.querySelectorAll('#students input').forEach(x=>x.checked=false);renderAll();alert(`Đã lưu ${selected.length} học sinh vi phạm ở ${teamName(t)}. Điểm trừ: ${ded}.`);};
+$('filterDay').onchange=renderRecords;$('filterTeam').onchange=renderRecords;
+$('clearRecords').onclick=()=>{if(confirm('Bạn chắc chắn muốn xóa toàn bộ ghi nhận của tuần này?')){state.records=[];save();renderAll();}};
+$('saveRoster').onclick=()=>{document.querySelectorAll('[data-roster]').forEach(el=>state.roster[+el.dataset.roster][+el.dataset.index]=el.value.trim()||`Học sinh ${+el.dataset.index+1}`);save();renderStudents();alert('Đã lưu danh sách học sinh.');};
+$('exportCsv').onclick=()=>{let rows=[['BÁO CÁO THI ĐUA',state.week],['Hạng','Tổ','Sĩ số','Điểm đầu tuần','Điểm trừ','Điểm cuối tuần','Kết quả'],...sorted().map((x,i)=>[i+1,teamName(x.t),sizes[x.t],state.start,x.ded,x.score,x.score===sorted()[5].score?'Phải trực nhật':'']) ,[],['Ngày','Tổ','Học sinh','Lỗi','Điểm trừ','Ghi chú'],...state.records.map(r=>[r.day,teamName(r.team),r.students.join('; '),violations[r.violation][0],r.deduction,r.note])];let csv='\ufeff'+rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='bao-cao-thi-dua-tuan.csv';a.click();URL.revokeObjectURL(a.href);};
+fillTeams();fillViolations();refreshSettings();renderStudents();renderAll();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(err => console.error("Không đăng ký được chế độ ngoại tuyến:", err));
+  });
+}
+</script>
+</body></html>

@@ -1,0 +1,23 @@
+{
+  "name": "Quản lý điểm thi đua 6 tổ",
+  "short_name": "Thi đua 6 tổ",
+  "description": "Ghi nhận vi phạm, tính điểm và tổng kết thi đua hằng tuần.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f6fb",
+  "theme_color": "#17365d",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

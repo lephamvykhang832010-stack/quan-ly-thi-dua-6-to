@@ -1,0 +1,9 @@
+BẮT ĐẦU NHANH
+1) Giải nén dự án.
+2) Đọc HUONG_DAN_WEB.md.
+3) Đưa toàn bộ nội dung thư mục này lên GitHub repository.
+4) Bật GitHub Pages trong Settings > Pages.
+5) Mở website bằng Chrome/Edge và cài đặt ứng dụng.
+6) Mở ít nhất một lần khi có Internet trước khi dùng ngoại tuyến.
+
+Lưu ý: Dữ liệu lưu cục bộ trên từng trình duyệt/thiết bị, không tự đồng bộ.
